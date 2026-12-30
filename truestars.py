@@ -732,9 +732,12 @@ def assess(repo, latest, frac):
                 "extra": "", "url": r["url"]}
                for r in ((meta.get("recent") or {}).get("nodes") or []) if r and r.get("publishedAt")]
     events = [e for e in events if chart_start.isoformat() <= e["day"] <= latest.isoformat()]
+    homepage = https_only(meta.get("homepageUrl"))
+    if homepage and homepage.rstrip("/").lower() == meta["url"].rstrip("/").lower():
+        homepage = None
     return {
         "slug": slug_of(meta["nameWithOwner"]),
-        "name": meta["nameWithOwner"], "url": meta["url"],
+        "name": meta["nameWithOwner"], "url": meta["url"], "homepage": homepage,
         "description": (meta.get("description") or "")[:300],
         "language": (meta.get("primaryLanguage") or {}).get("name") or "",
         "stars": stars, "forks": forks,
@@ -1210,6 +1213,8 @@ def render_repo(slug, entry, fresh, latest, frac, updated):
     """One page per repo that has been in the ranking."""
     root = "../../../"
     row = fresh or entry["last"]
+    homepage = (f'<a class="gh" href="{esc(row["homepage"])}" target="_blank" rel="noopener">Website ↗</a>'
+                if row.get("homepage") else "")
     best, best_day = best_rank(entry["ranks"])
     cls, text = verdict(row)
     reasons = reasons_html(row)
@@ -1250,6 +1255,7 @@ def render_repo(slug, entry, fresh, latest, frac, updated):
     <h1>{esc(row['name'])}</h1>
     <span class="lang">{esc(row['language'])}</span>
     <a class="gh" href="{esc(row['url'])}" target="_blank" rel="noopener">View on GitHub ↗</a>
+    {homepage}
   </div>
   <p class="desc">{esc(row['description'])}</p>
   {stale}
